@@ -20,6 +20,15 @@ Based on [comfy-image-saver](https://github.com/giriss/comfy-image-saver), see [
 | Citron Image Saver Simple | Saves images with generation metadata, taking its metadata from the Metadata node. |
 | Citron Image Saver Metadata | Prepares metadata for Citron Image Saver Simple. |
 
+#### `extra_data` input (Citron Image Saver)
+An optional `extra_data` STRING input embeds its value unchanged in the saved image:
+- **PNG:** a tEXt chunk named `extra_data`.
+- **WEBP/JPEG:** the EXIF 0th-IFD `Software` tag, as `extra_data:<string>`.
+
+It is meant to hold JSON. Invalid JSON is still written, with a console warning. ComfyQueue uses it to store `{"cq_job_id": ..., "cq_workflow_id": ...}`.
+
+The value is written whenever it isn't empty, even with `embed_workflow` off, and it survives the JPEG size fallback.
+
 ### Loaders (`Citron_ImageSaver/utils`)
 | Node | Description |
 |------|-------------|
