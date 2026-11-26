@@ -217,6 +217,7 @@ def save_images(
     time_format: str,
     show_preview: bool,
     metadata: Metadata,
+    extra_data: str = "",
 ) -> dict[str, Any]:
     """Shared save path of the saver nodes. Returns the node result with the optional UI preview."""
     path = make_pathname(path, metadata, counter, time_format)
@@ -234,7 +235,7 @@ def save_images(
         unique_prefix = get_unique_filename(output_path, filename_prefix, extension)
         final_filename = f"{unique_prefix}.{extension}"
 
-        save_image(img, os.path.join(output_path, final_filename), extension, quality_jpeg_or_webp, lossless_webp, optimize_png, metadata.a111_params, prompt, extra_pnginfo, embed_workflow)
+        save_image(img, os.path.join(output_path, final_filename), extension, quality_jpeg_or_webp, lossless_webp, optimize_png, metadata.a111_params, prompt, extra_pnginfo, embed_workflow, extra_data)
 
         if save_workflow_as_json:
             save_json(extra_pnginfo, os.path.join(output_path, unique_prefix))
@@ -279,6 +280,7 @@ INPUT_SPECS: dict[str, tuple] = {
     "show_preview":          ("BOOLEAN",  {"default": True, "tooltip": "if True, displays saved images in the UI preview"}),
     "custom":                ("STRING",   {"default": "", "multiline": False, "tooltip": "custom string to add to the metadata, inserted into the a111 string between clip skip and model hash"}),
     "metadata":              ("METADATA", {"default": None, "tooltip": "metadata to embed in the image"}),
+    "extra_data":            ("STRING",   {"default": "", "multiline": True, "tooltip": "JSON string embedded in the image metadata as its own extra_data chunk"}),
 }
 
 def pick_inputs(*names: str) -> dict[str, tuple]:
@@ -366,7 +368,7 @@ class ImageSaver:
     def INPUT_TYPES(cls) -> dict[str, Any]:
         return {
             "required": pick_inputs("images", "filename", "path", "extension"),
-            "optional": pick_inputs("steps", "cfg", "modelname", "sampler_name", "scheduler_name", "positive", "negative", "seed_value", "width", "height", "lossless_webp", "quality_jpeg_or_webp", "optimize_png", "counter", "denoise", "clip_skip", "time_format", "save_workflow_as_json", "embed_workflow", "additional_hashes", "show_preview", "custom"),
+            "optional": pick_inputs("steps", "cfg", "modelname", "sampler_name", "scheduler_name", "positive", "negative", "seed_value", "width", "height", "lossless_webp", "quality_jpeg_or_webp", "optimize_png", "counter", "denoise", "clip_skip", "time_format", "save_workflow_as_json", "embed_workflow", "additional_hashes", "show_preview", "custom", "extra_data"),
             "hidden": HIDDEN_INPUTS,
         }
 
@@ -408,9 +410,10 @@ class ImageSaver:
         additional_hashes: str = "",
         show_preview: bool = True,
         custom: str = "",
+        extra_data: str = "",
         prompt: dict[str, Any] | None = None,
         extra_pnginfo: dict[str, Any] | None = None,
     ) -> dict[str, Any]:
         metadata = make_metadata(modelname, positive, negative, width, height, seed_value, steps, cfg, sampler_name, scheduler_name, denoise, clip_skip, custom, additional_hashes)
 
-        return save_images(images, filename, extension, path, quality_jpeg_or_webp, lossless_webp, optimize_png, prompt, extra_pnginfo, save_workflow_as_json, embed_workflow, counter, time_format, show_preview, metadata)
+        return save_images(images, filename, extension, path, quality_jpeg_or_webp, lossless_webp, optimize_png, prompt, extra_pnginfo, save_workflow_as_json, embed_workflow, counter, time_format, show_preview, metadata, extra_data)

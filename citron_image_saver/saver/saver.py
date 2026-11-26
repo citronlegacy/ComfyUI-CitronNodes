@@ -6,7 +6,13 @@ import json
 import piexif
 import piexif.helper
 
-def save_image(image: Image, filepath: str, extension: str, quality_jpeg_or_webp: int, lossless_webp: bool, optimize_png: bool, a111_params: str, prompt: dict[str, Any] | None, extra_pnginfo: dict[str, Any] | None, embed_workflow: bool) -> None:
+def save_image(image: Image, filepath: str, extension: str, quality_jpeg_or_webp: int, lossless_webp: bool, optimize_png: bool, a111_params: str, prompt: dict[str, Any] | None, extra_pnginfo: dict[str, Any] | None, embed_workflow: bool, extra_data: str = "") -> None:
+    if extra_data.strip():
+        try:
+            json.loads(extra_data)
+        except ValueError:
+            print("citron_image_saver: Warning: extra_data is not valid JSON, writing it as-is.")
+
     if extension == 'png':
         metadata = PngInfo()
         if a111_params:
@@ -18,6 +24,8 @@ def save_image(image: Image, filepath: str, extension: str, quality_jpeg_or_webp
                     metadata.add_text(k, json.dumps(v, separators=(',', ':')))
             if prompt is not None:
                 metadata.add_text("prompt", json.dumps(prompt, separators=(',', ':')))
+        if extra_data.strip():
+            metadata.add_text("extra_data", extra_data)
 
         image.save(filepath, pnginfo=metadata, optimize=optimize_png)
     else: # webp & jpeg
@@ -33,10 +41,14 @@ def save_image(image: Image, filepath: str, extension: str, quality_jpeg_or_webp
             if prompt is not None:
                 prompt_json = {piexif.ImageIFD.Model: f"prompt:{json.dumps(prompt, separators=(',', ':'))}"}
 
+        extra_json = {}
+        if extra_data.strip():
+            extra_json = {piexif.ImageIFD.Software: f"extra_data:{extra_data}"}
+
         def get_exif_bytes() -> bytes:
             exif_dict = ({
-                "0th": pnginfo_json | prompt_json
-                } if pnginfo_json or prompt_json else {}) | ({
+                "0th": pnginfo_json | prompt_json | extra_json
+                } if pnginfo_json or prompt_json or extra_json else {}) | ({
                 "Exif": {
                     piexif.ExifIFD.UserComment: cast(bytes, piexif.helper.UserComment.dump(a111_params, encoding="unicode"))
                 },
